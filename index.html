@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QR MASTER — Escanea, Crea y Comparte</title>
+  <!-- Librerías externas para escanear y generar QR -->
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    :root {
+      --primary: #4c1d95;
+      --primary-light: #7c3aed;
+      --accent: #ede9fe;
+      --bg: #f6f3ff;
+      --card: #ffffff;
+      --text: #1e1b4b;
+      --muted: #6b7280;
+      --radius: 20px;
+      --shadow: 0 8px 24px rgba(76, 29, 149, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background: linear-gradient(160deg, #ede9fe 0%, #f8f7ff 45%, #ede9fe 100%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 480px;
+      min-height: 100vh;
+      background: var(--bg);
+      position: relative;
+      padding-bottom: 90px;
+      box-shadow: 0 0 40px rgba(76, 29, 149, 0.12);
+      overflow-x: hidden;
+    }
+
+    /* Ondas decorativas */
+    .wave-top {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 220px;
+      height: 180px;
+      background: radial-gradient(circle at top right, #c4b5fd 0%, transparent 70%);
+      opacity: 0.6;
+      pointer-events: none;
+    }
+
+    header {
+      padding: 20px 20px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: relative;
+      z-index: 2;
+    }
+
+    .icon-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      border: none;
+      background: var(--card);
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      font-size: 1.2rem;
+      display: grid;
+      place-items: center;
+      color: var(--text);
+    }
+
+    .hero {
+      text-align: center;
+      padding: 6px 20px 18px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .logo-qr {
+      width: 96px;
+      height: 96px;
+      margin: 0 auto 12px;
+      background: var(--card);
+      border-radius: 22px;
+      border: 4px solid var(--primary-light);
+      display: grid;
+      place-items: center;
+      box-shadow: var(--shadow);
+      font-size: 2.6rem;
+      color: var(--primary);
+    }
+
+    .hero h1 {
+      font-size: 2.1rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+
+    .hero h1 span {
+      color: var(--primary);
+    }
+
+    .hero p {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-top: 6px;
+      letter-spacing: 1px;
+    }
+
+    .view {
+      display: none;
+      padding: 0 16px 16px;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    /* Grid principal de 8 tarjetas */
+    .grid-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 16px 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      border: 1px solid rgba(124, 58, 237, 0.08);
+      transition: transform 0.15s ease;
+      text-align: left;
+    }
+
+    .card:active {
+      transform: scale(0.97);
+    }
+
+    .card-icon {
+      min-width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: var(--accent);
+      color: var(--primary);
+      display: grid;
+      place-items: center;
+      font-size: 1.25rem;
+    }
+
+    .card h3 {
+      font-size: 0.92rem;
+      margin-bottom: 2px;
+    }
+
+    .card p {
+      font-size: 0.72rem;
+      color: var(--muted);
+      line-height: 1.25;
+    }
+
+    /* Tarjeta de funciones destacadas */
+    .features-card {
+      margin-top: 16px;
+      background: linear-gradient(135deg, #ffffff 0%, #ede9fe 100%);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .features-card h4 {
+      color: var(--primary);
+      margin-bottom: 10px;
+      font-size: 0.95rem;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 10px;
+      font-size: 0.78rem;
+      color: var(--text);
+    }
+
+    /* Paneles internos */
+    .panel {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+
+    .panel h2 {
+      font-size: 1.15rem;
+      margin-bottom: 10px;
+      color: var(--primary);
+    }
+
+    input[type="text"], input[type="url"], input[type="color"] {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1.5px solid #ddd6fe;
+      font-size: 0.95rem;
+      margin-bottom: 12px;
+      outline: none;
+    }
+
+    input[type="text"]:focus, input[type="url"]:focus {
+      border-color: var(--primary-light);
+    }
+
+    .btn {
+      width: 100%;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+      color: #fff;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+
+    .btn-secondary {
+      background: var(--accent);
+      color: var(--primary);
+    }
+
+    #reader {
+      width: 100%;
+      border-radius: 14px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+
+    #qr-result-box {
+      display: none;
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      color: #065f46;
+      padding: 12px;
+      border-radius: 12px;
+      margin-top: 12px;
+      word-break: break-all;
+    }
+
+    #qr-result-box a {
+      display: inline-block;
+      margin-top: 8px;
+      color: #fff;
+      background: #059669;
+      padding: 8px 12px;
+      border-radius: 8px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.85rem;
+    }
+
+    #qrcode-output {
+      display: flex;
+      justify-content: center;
+      margin: 16px 0;
+    }
+
+    .file-item {
+      background: #f9f7ff;
+      border: 1px solid #e9d5ff;
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .file-meta {
+      overflow: hidden;
+    }
+
+    .file-meta strong {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--primary);
+    }
+
+    .file-meta span {
+      display: block;
+      font-size: 0.82rem;
+      word-break: break-all;
+      color: var(--text);
+    }
+
+    .file-meta small {
+      color: var(--muted);
+      font-size: 0.72rem;
+    }
+
+    .file-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .mini-btn {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: none;
+      background: var(--accent);
+      color: var(--primary);
+      cursor: pointer;
+      font-size: 0.8rem;
+      text-decoration: none;
+    }
+
+    .mini-btn.danger {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+
+    /* Barra de navegación inferior */
+    .bottom-nav {
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 24px);
+      max-width: 456px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      border-radius: 26px;
+      padding: 8px 10px;
+      display: flex;
+      justify-content: space-around;
+      box-shadow: 0 10px 30px rgba(76, 29, 149, 0.16);
+      z-index: 100;
+    }
+
+    .nav-btn {
+      border: none;
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      font-size: 0.72rem;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 4px 10px;
+      border-radius: 12px;
+    }
+
+    .nav-btn.active {
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .nav-btn span.ico {
+      font-size: 1.2rem;
+    }
+
+    .empty-msg {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+      padding: 18px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <div class="wave-top"></div>
+
+    <header>
+      <button class="icon-btn" onclick="switchView('home')" title="Inicio">☰</button>
+      <button class="icon-btn" onclick="switchView('settings')" title="Ajustes">⚙️</button>
+    </header>
+
+    <div class="hero">
+      <div class="logo-qr">▦</div>
+      <h1>QR <span>MASTER</span></h1>
+      <p>Escanea • Crea • Comparte</p>
+    </div>
+
+    <!-- VISTA INICIO -->
+    <section id="view-home" class="view active">
+      <div class="grid-cards">
+        <button class="card" onclick="switchView('scan')">
+          <div class="card-icon">📷</div>
+          <div>
+            <h3>Escanear QR</h3>
+            <p>Cámara o imágenes</p>
+          </div>
+        </button>
+
+        <button class="card" onclick="switchView('create')">
+          <div class="card-icon">➕</div>
+          <div>
+            <h3>Crear QR</h3>
+            <p>Enlaces, textos y más</p>
+          </div>
+        </button>
+
+        <button class="card" onclick="switchView('files')">
+          <div class="card-icon">📁</div>
+          <div>
+            <h3>Archivos</h3>
+            <p>Tus QR guardados</p>
+          </div>
+        </button>
+
+        <button class="card" onclick="switchView('create')">
+          <div class="card-icon">🔗</div>
+          <div>
+            <h3>Enlaces</h3>
+            <p>Convierte URLs a QR</p>
+          </div>
+        </button>
+
+        <button class="card" onclick="switchView('create')">
+          <div class="card-icon">🎨</div>
+          <div>
+            <h3>Diseños</h3>
+            <p>Personaliza color</p>
+          </div>
+        </button>
+
+        <button class="card" onclick="switchView('files')">
+          <div class="card-icon">🕒</div>
+          <div>
+            <h3>Historial</h3>
+            <p>Escaneos anteriores</p>
+          </div>
+        </button>
+
+        <button class="card" onclick="alert('Los enlaces se comprueban antes de abrirse.')">
+          <div class="card-icon">🛡️</div>
+          <div>
+            <h3>Seguridad</h3>
+            <p>Enlaces protegidos</p>
+          </div>
+        </button>
+
+        <button class="card" onclick="switchView('settings')">
+          <div class="card-icon">⚙️</div>
+          <div>
+            <h3>Ajustes</h3>
+            <p>Configura la app</p>
+          </div>
+        </button>
+      </div>
+
+      <div class="features-card">
+        <h4>⭐ Funciones destacadas:</h4>
+        <div class="features-grid">
+          <div>✔️ Escáner rápido</div>
+          <div>✔️ Color personalizado</div>
+          <div>✔️ Generador de enlaces</div>
+          <div>✔️ Historial local</div>
+          <div>✔️ Guardado automático</div>
+          <div>✔️ Descarga en PNG</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VISTA ESCÁNER -->
+    <section id="view-scan" class="view">
+      <div class="panel">
+        <h2>📷 Escanear QR</h2>
+        <div id="reader"></div>
+        <button class="btn" id="btn-start-scan" onclick="startScanner()">Activar cámara</button>
+        <button class="btn btn-secondary" onclick="stopScanner()">Detener cámara</button>
+
+        <hr style="margin: 16px 0; border: none; border-top: 1px solid #ede9fe;" />
+        <label style="font-size: 0.85rem; color: var(--muted); display: block; margin-bottom: 6px;">
+          O sube una imagen con un código QR:
+        </label>
+        <input type="file" id="qr-file-input" accept="image/*" onchange="scanFromFile(event)" />
+
+        <div id="qr-result-box">
+          <strong>Resultado detectado:</strong>
+          <div id="qr-result-text" style="margin-top: 4px;"></div>
+          <a id="qr-result-link" href="#" target="_blank" rel="noopener noreferrer" style="display:none;">Abrir enlace</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- VISTA CREAR QR -->
+    <section id="view-create" class="view">
+      <div class="panel">
+        <h2>➕ Crear QR desde enlace o texto</h2>
+        <input type="text" id="qr-text-input" placeholder="https://ejemplo.com o cualquier texto" />
+        <label style="font-size: 0.82rem; color: var(--muted);">Color del QR:</label>
+        <input type="color" id="qr-color-input" value="#4c1d95" style="height: 44px; padding: 4px;" />
+        <button class="btn" onclick="generateQR()">Generar y guardar QR</button>
+
+        <div id="qrcode-output"></div>
+        <button class="btn btn-secondary" id="btn-download-qr" style="display:none;" onclick="downloadQR()">Descargar imagen PNG</button>
+      </div>
+    </section>
+
+    <!-- VISTA ARCHIVOS / HISTORIAL -->
+    <section id="view-files" class="view">
+      <div class="panel">
+        <h2>📁 Archivos e Historial</h2>
+        <p style="font-size: 0.82rem; color: var(--muted); margin-bottom: 12px;">
+          Todos los QR que escaneas o creas se guardan automáticamente aquí.
+        </p>
+        <div id="files-list"></div>
+      </div>
+    </section>
+
+    <!-- VISTA AJUSTES / PERFIL -->
+    <section id="view-settings" class="view">
+      <div class="panel">
+        <h2>⚙️ Ajustes</h2>
+        <p style="font-size: 0.88rem; color: var(--muted); margin-bottom: 14px;">
+          Los datos se guardan únicamente en tu navegador (localStorage).
+        </p>
+        <button class="btn btn-secondary" onclick="clearAllHistory()">Borrar todo el historial</button>
+      </div>
+    </section>
+
+    <!-- NAVEGACIÓN INFERIOR -->
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-view="home" onclick="switchView('home')">
+        <span class="ico">🏠</span><span>Inicio</span>
+      </button>
+      <button class="nav-btn" data-view="scan" onclick="switchView('scan')">
+        <span class="ico">📷</span><span>Escáner</span>
+      </button>
+      <button class="nav-btn" data-view="create" onclick="switchView('create')">
+        <span class="ico">▦</span><span>Crear</span>
+      </button>
+      <button class="nav-btn" data-view="files" onclick="switchView('files')">
+        <span class="ico">📁</span><span>Archivos</span>
+      </button>
+      <button class="nav-btn" data-view="settings" onclick="switchView('settings')">
+        <span class="ico">👤</span><span>Perfil</span>
+      </button>
+    </nav>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'qr_master_saved_items';
+    let html5QrCode = null;
+    let isScanning = false;
+
+    function switchView(viewName) {
+      if (viewName !== 'scan' && isScanning) {
+        stopScanner();
+      }
+
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      const target = document.getElementById('view-' + viewName);
+      if (target) target.classList.add('active');
+
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.view === viewName);
+      });
+
+      if (viewName === 'files') {
+        renderFiles();
+      }
+    }
+
+    function getSavedItems() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveItem(type, content) {
+      const items = getSavedItems();
+      items.unshift({
+        id: Date.now(),
+        type,
+        content,
+        date: new Date().toLocaleString('es-ES')
+      });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    }
+
+    function deleteItem(id) {
+      const items = getSavedItems().filter(item => item.id !== id);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+      renderFiles();
+    }
+
+    function clearAllHistory() {
+      if (confirm('¿Seguro que quieres borrar todos los QR y enlaces guardados?')) {
+        localStorage.removeItem(STORAGE_KEY);
+        renderFiles();
+      }
+    }
+
+    function isUrl(text) {
+      try {
+        const u = new URL(text);
+        return u.protocol === 'http:' || u.protocol === 'https:';
+      } catch {
+        return false;
+      }
+    }
+
+    function showScanResult(decodedText) {
+      const box = document.getElementById('qr-result-box');
+      const textEl = document.getElementById('qr-result-text');
+      const linkEl = document.getElementById('qr-result-link');
+
+      box.style.display = 'block';
+      textEl.textContent = decodedText;
+
+      if (isUrl(decodedText)) {
+        linkEl.href = decodedText;
+        linkEl.style.display = 'inline-block';
+      } else {
+        linkEl.style.display = 'none';
+      }
+
+      saveItem('Escaneado', decodedText);
+    }
+
+    async function startScanner() {
+      if (isScanning) return;
+      if (!html5QrCode) {
+        html5QrCode = new Html5Qrcode('reader');
+      }
+      try {
+        await html5QrCode.start(
+          { facingMode: 'environment' },
+          { fps: 10, qrbox: { width: 220, height: 220 } },
+          (decodedText) => {
+            showScanResult(decodedText);
+            stopScanner();
+          }
+        );
+        isScanning = true;
+      } catch (err) {
+        alert('No se pudo acceder a la cámara. Revisa los permisos o usa la opción de subir imagen.');
+      }
+    }
+
+    async function stopScanner() {
+      if (html5QrCode && isScanning) {
+        await html5QrCode.stop();
+        isScanning = false;
+      }
+    }
+
+    async function scanFromFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      if (!html5QrCode) {
+        html5QrCode = new Html5Qrcode('reader');
+      }
+      try {
+        const decodedText = await html5QrCode.scanFile(file, true);
+        showScanResult(decodedText);
+      } catch {
+        alert('No se encontró ningún código QR válido en esa imagen.');
+      }
+    }
+
+    function generateQR() {
+      const input = document.getElementById('qr-text-input').value.trim();
+      const color = document.getElementById('qr-color-input').value;
+      const container = document.getElementById('qrcode-output');
+      const downloadBtn = document.getElementById('btn-download-qr');
+
+      if (!input) {
+        alert('Escribe un enlace o texto primero.');
+        return;
+      }
+
+      container.innerHTML = '';
+      new QRCode(container, {
+        text: input,
+        width: 220,
+        height: 220,
+        colorDark: color,
+        colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.H
+      });
+
+      downloadBtn.style.display = 'block';
+      saveItem('Creado', input);
+    }
+
+    function downloadQR() {
+      const canvas = document.querySelector('#qrcode-output canvas');
+      if (!canvas) return;
+      const link = document.createElement('a');
+      link.download = 'qr-master.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    }
+
+    function renderFiles() {
+      const list = document.getElementById('files-list');
+      const items = getSavedItems();
+
+      if (items.length === 0) {
+        list.innerHTML = '<div class="empty-msg">Todavía no hay QR ni enlaces guardados.</div>';
+        return;
+      }
+
+      list.innerHTML = items.map(item => `
+        <div class="file-item">
+          <div class="file-meta">
+            <strong>${item.type}</strong>
+            <span>${escapeHtml(item.content)}</span>
+            <small>${item.date}</small>
+          </div>
+          <div class="file-actions">
+            ${isUrl(item.content) ? `<a class="mini-btn" href="${escapeHtml(item.content)}" target="_blank" rel="noopener noreferrer">Abrir</a>` : ''}
+            <button class="mini-btn danger" onclick="deleteItem(${item.id})">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[m]));
+    }
+  </script>
+</body>
+</html>
